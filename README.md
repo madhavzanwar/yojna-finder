@@ -2,9 +2,16 @@
 
 Built for **BharatGen Embeddathon 2026 (Techfest, IIT Bombay)** · Building started: **17 December 2026**.
 
-**Yojana Finder** helps people across India discover central and state government welfare schemes by describing their situation in everyday **English, Hindi, or Marathi** (e.g. *"widow, 2 children, small farm in Bihar"*, *"मैं 60 साल का किसान हूँ, पेंशन चाहिए"*, *"मी महाराष्ट्रातील शेतकरी आहे, पीक विमा हवा आहे"*).
+**Yojana Finder** helps people across India discover central and state government welfare schemes by describing their situation in everyday **English, Hindi, Marathi, Tamil, Bengali, or Gujarati** (e.g. *"widow, 2 children, small farm in Bihar"*, *"मैं 60 साल का किसान हूँ, पेंशन चाहिए"*, *"मी महाराष्ट्रातील शेतकरी आहे, पीक विमा हवा आहे"*).
 
 It uses **BharatGen Param 2 Embedding (`param2-embedding`) as the ONLY AI model** — no LLMs, no translation APIs, no re-rankers, no speech models, and no hallucination. When no scheme matches confidently, it honestly says **"Not sure — ask at your nearest CSC / Gram Panchayat office"** instead of guessing.
+
+### Key Features
+- **6 Hand-Written UI Languages:** English, हिन्दी (Hindi), मराठी (Marathi), தமிழ் (Tamil), বাংলা (Bengali), and ગુજરાતી (Gujarati) — zero translation APIs. *(Formal benchmark in [EVALUATION.md](EVALUATION.md) covers English, Hindi, and Marathi.)*
+- **Browse by Life Situation:** 6 one-click quick-start cards (*Farmers & Crops*, *Women & Widows*, *Students & Scholarships*, *Health & Insurance*, *Vendors & Artisans*, *Housing & Senior Pension*).
+- **Optional Hard-Rule Filters + Active Filter Chips:** Filter by State, Age, Gender, Category (`SC`/`ST`/`OBC`/`General`), Annual Income, or Occupation (`"unknown"` never excludes), with removable chips and **Clear all**.
+- **Transparent Comparison:** Side-by-side **Matched by Meaning (Param 2)** vs **Matched by Words (BM25)** tabs.
+- **Citizen-Ready Output:** **Copy details** and **Print** checklist buttons on every scheme card, plus direct official portal links.
 
 ![Yojana Finder English search results](reports/screens/results_en.png)
 
@@ -63,7 +70,7 @@ Every call to BharatGen Param 2 goes exclusively through `app/param2.py` and is 
 | `cache` | `param2` | 31 | 991 | 39,570 | 1.66s | 31/31 |
 | `corpus` | `param2` | 147 | 4,688 | 3,321,437 | 1.86s | 147/147 |
 | `eval` | `param2` | 49 | 1,590 | 858,420 | 1.93s | 49/49 |
-| `query` | `param2` | 41 | 41 | 1,968 | 0.75s | 41/41 |
+| `query` | `param2` | 61 | 61 | 4,024 | 1.24s | 60/61 |
 
 - **Total Cost:** **₹0** (BharatGen Embeddathon 2026 event API access).
 
