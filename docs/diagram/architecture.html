@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Yojana Finder Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Virgil&display=swap" rel="stylesheet" />
+  <style>
+    @font-face {
+      font-family: "Virgil";
+      src: url("https://unpkg.com/@excalidraw/excalidraw@0.17.6/dist/excalidraw-assets/Virgil.woff2") format("woff2");
+      font-display: swap;
+    }
+    body {
+      margin: 0;
+      background: #FFFFFF;
+      font-family: "Virgil", "Segoe Print", "Comic Sans MS", cursive, sans-serif;
+      color: #0F172A;
+    }
+    .canvas-wrap {
+      width: 1120px;
+      height: 680px;
+      position: relative;
+      background: #FFFFFF;
+    }
+    svg {
+      position: absolute;
+      inset: 0;
+      width: 1120px;
+      height: 680px;
+    }
+    .label {
+      position: absolute;
+      font-size: 19px;
+      line-height: 1.25;
+      font-weight: 600;
+      text-align: center;
+      pointer-events: none;
+    }
+    .title {
+      font-size: 28px;
+      font-weight: 700;
+      text-align: left;
+    }
+    .sub {
+      font-size: 16px;
+      color: #334155;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas-wrap" id="stage">
+    <svg id="svg"></svg>
+    <div class="label title" style="left: 36px; top: 20px;">Yojana Finder — System Architecture</div>
+    <div class="label sub" style="left: 36px; top: 58px; text-align:left;">Purple boxes = BharatGen Param 2 Embedding API (ONLY AI model; all calls via app/param2.py)</div>
+
+    <!-- Offline Row -->
+    <div class="label" style="left: 36px; top: 105px; font-size: 21px; color: #0369A1; text-align:left;">1. Offline Pipeline</div>
+    <div class="label" style="left: 48px; top: 168px; width: 170px;">4,693 Schemes<br/><span class="sub">HF CC-BY-4.0</span></div>
+    <div class="label" style="left: 278px; top: 168px; width: 180px;">clean_data.py<br/><span class="sub">4,688 clean + rules</span></div>
+    <div class="label" style="left: 525px; top: 162px; width: 220px; color:#5B21B6;">embed_corpus.py<br/><span class="sub" style="color:#5B21B6;">Param 2 (2048-dim)</span></div>
+    <div class="label" style="left: 815px; top: 168px; width: 240px;">vectors_000.npy<br/><span class="sub">float16 + schemes.jsonl</span></div>
+
+    <!-- Live Row -->
+    <div class="label" style="left: 36px; top: 315px; font-size: 21px; color: #0369A1; text-align:left;">2. Live Citizen Request Path</div>
+    <div class="label" style="left: 48px; top: 382px; width: 170px;">Citizen Browser<br/><span class="sub">EN / HI / MR UI</span></div>
+    <div class="label" style="left: 278px; top: 382px; width: 180px;">FastAPI Server<br/><span class="sub">POST /api/search</span></div>
+    <div class="label" style="left: 525px; top: 368px; width: 220px; color:#5B21B6;">app/param2.py<br/><span class="sub" style="color:#5B21B6;">1 query vector<br/>(or cache hit)</span></div>
+    <div class="label" style="left: 815px; top: 374px; width: 240px;">app/search.py<br/><span class="sub">NumPy cosine +<br/>hard-rule filters</span></div>
+
+    <!-- Bottom Outputs -->
+    <div class="label" style="left: 280px; top: 538px; width: 230px;">BM25 Word Search<br/><span class="sub">Side-by-side tab</span></div>
+    <div class="label" style="left: 555px; top: 538px; width: 230px;">Top 5 Scheme Cards<br/><span class="sub">Official link + docs</span></div>
+    <div class="label" style="left: 830px; top: 538px; width: 240px; color:#991B1B;">"Not Sure" Cutoff<br/><span class="sub" style="color:#991B1B;">&lt; 0.58 → CSC / GP</span></div>
+  </div>
+
+  <script src="https://unpkg.com/roughjs@4.6.6/bundled/rough.js"></script>
+  <script>
+    const svg = document.getElementById("svg");
+    const rc = rough.svg(svg);
+
+    function box(x, y, w, h, fill = "#F8FAFC", stroke = "#0F172A") {
+      svg.appendChild(rc.rectangle(x, y, w, h, {
+        fill, fillStyle: "solid", stroke, strokeWidth: 2.2, roughness: 1.4
+      }));
+    }
+    function arrow(x1, y1, x2, y2, stroke = "#334155") {
+      svg.appendChild(rc.line(x1, y1, x2, y2, { stroke, strokeWidth: 2.2, roughness: 1.2 }));
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      const len = 12;
+      svg.appendChild(rc.line(x2, y2, x2 - len * Math.cos(ang - 0.45), y2 - len * Math.sin(ang - 0.45), { stroke, strokeWidth: 2.2 }));
+      svg.appendChild(rc.line(x2, y2, x2 - len * Math.cos(ang + 0.45), y2 - len * Math.sin(ang + 0.45), { stroke, strokeWidth: 2.2 }));
+    }
+
+    // Offline boxes
+    box(38, 145, 190, 95, "#F8FAFC");
+    box(270, 145, 195, 95, "#F8FAFC");
+    box(515, 145, 240, 95, "#F3E8FF", "#7C3AED");
+    box(805, 145, 260, 95, "#F0F9FF", "#0369A1");
+    arrow(228, 192, 268, 192);
+    arrow(465, 192, 513, 192);
+    arrow(755, 192, 803, 192);
+
+    // Live boxes
+    box(38, 355, 190, 100, "#F8FAFC");
+    box(270, 355, 195, 100, "#F8FAFC");
+    box(515, 355, 240, 100, "#F3E8FF", "#7C3AED");
+    box(805, 355, 260, 100, "#F0F9FF", "#0369A1");
+    arrow(228, 405, 268, 405);
+    arrow(465, 405, 513, 405);
+    arrow(755, 405, 803, 405);
+
+    // Vectors feed search.py
+    arrow(935, 242, 935, 353, "#0369A1");
+
+    // Output boxes
+    box(270, 520, 250, 92, "#F8FAFC");
+    box(545, 520, 250, 92, "#F0FDF4", "#15803D");
+    box(820, 520, 260, 92, "#FEF2F2", "#DC2626");
+
+    arrow(367, 456, 367, 518);
+    arrow(900, 456, 680, 518);
+    arrow(960, 456, 960, 518);
+  </script>
+</body>
+</html>

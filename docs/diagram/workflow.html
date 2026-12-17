@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Yojana Finder End-to-End Workflow</title>
+  <link href="https://fonts.googleapis.com/css2?family=Virgil&display=swap" rel="stylesheet" />
+  <style>
+    @font-face {
+      font-family: "Virgil";
+      src: url("https://unpkg.com/@excalidraw/excalidraw@0.17.6/dist/excalidraw-assets/Virgil.woff2") format("woff2");
+      font-display: swap;
+    }
+    body {
+      margin: 0;
+      background: #FFFFFF;
+      font-family: "Virgil", "Segoe Print", "Comic Sans MS", cursive, sans-serif;
+      color: #0F172A;
+    }
+    .canvas-wrap {
+      width: 1180px;
+      height: 700px;
+      position: relative;
+      background: #FFFFFF;
+    }
+    svg {
+      position: absolute;
+      inset: 0;
+      width: 1180px;
+      height: 700px;
+    }
+    .label {
+      position: absolute;
+      font-size: 18px;
+      line-height: 1.25;
+      font-weight: 600;
+      text-align: center;
+      pointer-events: none;
+    }
+    .title { font-size: 27px; font-weight: 700; text-align: left; }
+    .sub { font-size: 15px; color: #334155; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="canvas-wrap" id="stage">
+    <svg id="svg"></svg>
+    <div class="label title" style="left: 36px; top: 20px;">Yojana Finder — Step-by-Step Workflow</div>
+    <div class="label sub" style="left: 36px; top: 58px; text-align:left;">Purple = BharatGen Param 2 Embedding API calls (logged to logs/model_calls.jsonl)</div>
+
+    <!-- Row 1: Data -> Clean -> Field Choice -> Embed -->
+    <div class="label" style="left: 42px; top: 138px; width: 200px;">1. Raw Data<br/><span class="sub">4,693 schemes CSV</span></div>
+    <div class="label" style="left: 312px; top: 138px; width: 200px;">2. Clean & Parse<br/><span class="sub">4,688 + "unknown"</span></div>
+    <div class="label" style="left: 582px; top: 132px; width: 230px; color:#5B21B6;">3. Field Choice<br/><span class="sub" style="color:#5B21B6;">500-scheme test<br/>C won (75/90 hit@5)</span></div>
+    <div class="label" style="left: 882px; top: 132px; width: 230px; color:#5B21B6;">4. Embed Corpus<br/><span class="sub" style="color:#5B21B6;">4,688 × 2048-d<br/>float16 shard</span></div>
+
+    <!-- Row 2: Evaluate -> Calibrate -> Prepared Cache -> Serve -->
+    <div class="label" style="left: 882px; top: 325px; width: 230px; color:#5B21B6;">5. Evaluate (90+20)<br/><span class="sub" style="color:#5B21B6;">EN / HI / MR<br/>vs BM25 baseline</span></div>
+    <div class="label" style="left: 582px; top: 325px; width: 230px;">6. Calibrate Cutoff<br/><span class="sub">0.58 threshold<br/>20/20 off-topic rej.</span></div>
+    <div class="label" style="left: 312px; top: 325px; width: 200px; color:#5B21B6;">7. Query Cache<br/><span class="sub" style="color:#5B21B6;">991 pre-embedded<br/>fallback queries</span></div>
+    <div class="label" style="left: 42px; top: 332px; width: 200px;">8. Serve App<br/><span class="sub">FastAPI + Mobile UI</span></div>
+
+    <!-- Row 3: Search -> Filter -> Not-sure / Cards -->
+    <div class="label" style="left: 42px; top: 530px; width: 230px; color:#5B21B6;">9. Search Query<br/><span class="sub" style="color:#5B21B6;">Param 2 vector<br/>+ cosine in NumPy</span></div>
+    <div class="label" style="left: 342px; top: 530px; width: 230px;">10. Hard Filters<br/><span class="sub">State/Age/Gender<br/>"unknown" passes</span></div>
+    <div class="label" style="left: 642px; top: 530px; width: 230px; color:#15803D;">11a. Score &ge; 0.58<br/><span class="sub" style="color:#15803D;">Top 5 cards +<br/>BM25 comparison</span></div>
+    <div class="label" style="left: 912px; top: 530px; width: 230px; color:#991B1B;">11b. Score &lt; 0.58<br/><span class="sub" style="color:#991B1B;">"Not sure" → ask<br/>CSC / Gram Panchayat</span></div>
+  </div>
+
+  <script src="https://unpkg.com/roughjs@4.6.6/bundled/rough.js"></script>
+  <script>
+    const svg = document.getElementById("svg");
+    const rc = rough.svg(svg);
+    function box(x, y, w, h, fill = "#F8FAFC", stroke = "#0F172A") {
+      svg.appendChild(rc.rectangle(x, y, w, h, {
+        fill, fillStyle: "solid", stroke, strokeWidth: 2.2, roughness: 1.4
+      }));
+    }
+    function arrow(x1, y1, x2, y2, stroke = "#334155") {
+      svg.appendChild(rc.line(x1, y1, x2, y2, { stroke, strokeWidth: 2.2, roughness: 1.2 }));
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      const len = 12;
+      svg.appendChild(rc.line(x2, y2, x2 - len * Math.cos(ang - 0.45), y2 - len * Math.sin(ang - 0.45), { stroke, strokeWidth: 2.2 }));
+      svg.appendChild(rc.line(x2, y2, x2 - len * Math.cos(ang + 0.45), y2 - len * Math.sin(ang + 0.45), { stroke, strokeWidth: 2.2 }));
+    }
+
+    // Row 1
+    box(32, 115, 220, 96);
+    box(302, 115, 220, 96);
+    box(572, 115, 250, 96, "#F3E8FF", "#7C3AED");
+    box(872, 115, 250, 96, "#F3E8FF", "#7C3AED");
+    arrow(252, 163, 300, 163);
+    arrow(522, 163, 570, 163);
+    arrow(822, 163, 870, 163);
+
+    // Down to Row 2 (right to left)
+    arrow(997, 213, 997, 303);
+    box(872, 305, 250, 102, "#F3E8FF", "#7C3AED");
+    box(572, 305, 250, 102, "#F0F9FF", "#0369A1");
+    box(302, 305, 220, 102, "#F3E8FF", "#7C3AED");
+    box(32, 305, 220, 102);
+    arrow(870, 356, 824, 356);
+    arrow(570, 356, 524, 356);
+    arrow(300, 356, 254, 356);
+
+    // Down to Row 3 (left to right)
+    arrow(142, 409, 142, 508);
+    box(32, 510, 250, 102, "#F3E8FF", "#7C3AED");
+    box(332, 510, 250, 102, "#F0F9FF", "#0369A1");
+    box(632, 510, 240, 102, "#F0FDF4", "#15803D");
+    box(902, 510, 250, 102, "#FEF2F2", "#DC2626");
+    arrow(282, 561, 330, 561);
+    arrow(582, 561, 630, 561);
+    arrow(582, 595, 900, 595);
+  </script>
+</body>
+</html>
