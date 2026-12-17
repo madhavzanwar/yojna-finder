@@ -1,7 +1,7 @@
 {
   "model": "param2-embedding",
   "embedding_dim": 2048,
-  "not_sure_threshold": 0.38,
+  "not_sure_threshold": 0.58,
   "top_k": 5,
   "batch_size": 32,
   "timeout_seconds": 30.0,
