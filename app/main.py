@@ -50,7 +50,7 @@ async def runtime_error_handler(request: Request, exc: RuntimeError):
 
 class SearchRequest(BaseModel):
     query: str = Field(..., max_length=1000)
-    lang: Literal["en", "hi", "mr"] = "en"
+    lang: Literal["en", "hi", "mr", "ta", "bn", "gu"] = "en"
     state: str | None = Field(default=None, max_length=80)
     age: int | None = Field(default=None, ge=0, le=120)
     gender: Literal["female", "male", ""] | None = None

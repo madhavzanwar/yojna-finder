@@ -71,6 +71,14 @@ def main() -> int:
             page.wait_for_selector("#panel-meaning .scheme-card", timeout=15000)
             page.screenshot(path=str(SCREENS / "results_mr.png"))
 
+            # 3b. Tamil, Bengali, Gujarati UI switch + Tamil search
+            for code in ["ta", "bn", "gu"]:
+                page.select_option("#lang-select", code)
+                assert page.locator("#browse-grid .category-card").count() == 6
+            page.select_option("#lang-select", "ta")
+            page.locator("#browse-grid .category-card").first.click()
+            page.wait_for_selector("#panel-meaning .scheme-card", timeout=15000)
+
             # 4. Not-sure screen (off-topic)
             page.select_option("#lang-select", "en")
             page.fill("#query-input", "What is the live India vs Australia cricket match score today?")
