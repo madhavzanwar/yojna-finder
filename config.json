@@ -1,0 +1,11 @@
+{
+  "model": "param2-embedding",
+  "embedding_dim": 2048,
+  "not_sure_threshold": 0.38,
+  "top_k": 5,
+  "batch_size": 32,
+  "timeout_seconds": 30.0,
+  "max_retries": 3,
+  "rate_limit_per_minute": 60,
+  "corpus_field_mode": "name_desc_benefits_elig_800"
+}
