@@ -497,6 +497,54 @@ textarea#query-input {
   margin-top: 40px;
 }
 
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.active-filters-label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--color-muted-fg);
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #EAF2FB;
+  color: var(--color-chakra-blue);
+  border: 1px solid #BFD7F2;
+  border-radius: var(--radius-pill);
+  padding: 6px 12px;
+  min-height: 36px;
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.filter-chip:hover {
+  background: #DCEBFA;
+  border-color: var(--color-chakra-blue);
+}
+
+.clear-filters-btn {
+  background: transparent;
+  border: none;
+  color: var(--color-destructive);
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  font-weight: 700;
+  padding: 6px 10px;
+  min-height: 36px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
 .results-toolbar {
   display: flex;
   flex-wrap: wrap;

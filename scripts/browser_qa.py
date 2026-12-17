@@ -41,11 +41,20 @@ def main() -> int:
             page.wait_for_selector("#panel-meaning .scheme-card", timeout=15000)
             assert page.locator("#panel-meaning .scheme-card").count() >= 1
 
-            # 1. English search
+            # 1. English search + Active filter chips & Clear all
+            page.click("#filters-toggle")
+            page.select_option("#filter-state", "Bihar")
+            page.select_option("#filter-gender", "female")
             page.fill("#query-input", "widow, 2 children, small farm in Bihar")
             page.click("#search-btn")
-            page.wait_for_selector("#panel-meaning .scheme-card", timeout=15000)
-            assert page.locator("#panel-meaning .scheme-card").count() >= 1
+            page.wait_for_selector("#active-filters .filter-chip", timeout=15000)
+            assert page.locator("#active-filters .filter-chip").count() == 2, "Expected 2 active filter chips"
+            page.locator("#active-filters .filter-chip").first.click()
+            page.wait_for_function("document.querySelectorAll('#active-filters .filter-chip').length === 1", timeout=10000)
+            assert page.locator("#active-filters .filter-chip").count() == 1, "Expected 1 chip after removing one"
+            page.click("#active-filters .clear-filters-btn")
+            page.wait_for_function("document.getElementById('active-filters').classList.contains('hidden')", timeout=10000)
+            assert page.locator("#active-filters").is_hidden(), "Expected active-filters bar to hide after Clear all"
             page.screenshot(path=str(SCREENS / "results_en.png"))
 
             # 2. Hindi search

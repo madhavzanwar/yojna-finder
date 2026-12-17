@@ -173,6 +173,7 @@
     if (lastResponse) {
       renderResults(lastResponse);
     }
+    renderActiveFilters();
   }
 
   function populateSelect(id, pairs) {
@@ -332,9 +333,81 @@
     switchTab("meaning");
   }
 
+  function getActiveFilterEntries() {
+    const entries = [];
+    const checkSelect = (id, labelKey) => {
+      const sel = el(id);
+      if (sel && sel.value) {
+        const optText = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : sel.value;
+        entries.push({ id, label: `${t(labelKey)}: ${optText}` });
+      }
+    };
+    checkSelect("filter-state", "stateLabel");
+    const ageVal = el("filter-age") ? el("filter-age").value.trim() : "";
+    if (ageVal) {
+      entries.push({ id: "filter-age", label: `${t("ageLabel")}: ${ageVal}` });
+    }
+    checkSelect("filter-gender", "genderLabel");
+    checkSelect("filter-category", "categoryLabel");
+    checkSelect("filter-income", "incomeLabel");
+    checkSelect("filter-occupation", "occupationLabel");
+    return entries;
+  }
+
+  function renderActiveFilters() {
+    const bar = el("active-filters");
+    if (!bar) return;
+    const entries = getActiveFilterEntries();
+    bar.innerHTML = "";
+    if (entries.length === 0) {
+      bar.classList.add("hidden");
+      return;
+    }
+    bar.classList.remove("hidden");
+
+    const lbl = document.createElement("span");
+    lbl.className = "active-filters-label";
+    lbl.textContent = t("activeFiltersLabel");
+    bar.appendChild(lbl);
+
+    entries.forEach((entry) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "filter-chip";
+      chip.setAttribute("aria-label", `${t("removeFilterPrefix")} ${entry.label}`);
+      chip.textContent = `${entry.label} ×`;
+      chip.addEventListener("click", () => {
+        el(entry.id).value = "";
+        if (el("query-input").value.trim()) {
+          el("search-form").requestSubmit();
+        } else {
+          renderActiveFilters();
+        }
+      });
+      bar.appendChild(chip);
+    });
+
+    const clearBtn = document.createElement("button");
+    clearBtn.type = "button";
+    clearBtn.className = "clear-filters-btn";
+    clearBtn.textContent = t("clearAll");
+    clearBtn.addEventListener("click", () => {
+      ["filter-state", "filter-age", "filter-gender", "filter-category", "filter-income", "filter-occupation"].forEach((fid) => {
+        el(fid).value = "";
+      });
+      if (el("query-input").value.trim()) {
+        el("search-form").requestSubmit();
+      } else {
+        renderActiveFilters();
+      }
+    });
+    bar.appendChild(clearBtn);
+  }
+
   function renderResults(data) {
     lastResponse = data;
     el("results-section").classList.remove("hidden");
+    renderActiveFilters();
 
     const pill = el("status-pill");
     if (data.fallback_bm25_only) {

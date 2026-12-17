@@ -78,6 +78,9 @@ window.YOJANA_I18N = {
     networkError: "Network error — please check your connection and try again.",
     resultsAnnounce: "Showing {n} matching schemes.",
     notSureAnnounce: "No confident match found. Showing CSC and Gram Panchayat guidance.",
+    activeFiltersLabel: "Active filters:",
+    clearAll: "Clear all",
+    removeFilterPrefix: "Remove filter",
     browseHeading: "Browse by life situation",
     browseSub: "Pick a situation below to run an instant Param 2 meaning search.",
     browseCards: [
@@ -168,6 +171,9 @@ window.YOJANA_I18N = {
     networkError: "नेटवर्क त्रुटि — कृपया अपना इंटरनेट कनेक्शन जाँचें।",
     resultsAnnounce: "{n} मिलती-जुलती योजनाएँ दिखाई जा रही हैं।",
     notSureAnnounce: "कोई सटीक योजना नहीं मिली। CSC और ग्राम पंचायत मार्गदर्शन दिखाया जा रहा है।",
+    activeFiltersLabel: "लागू फ़िल्टर:",
+    clearAll: "सभी हटाएँ",
+    removeFilterPrefix: "फ़िल्टर हटाएँ",
     browseHeading: "अपनी स्थिति के अनुसार खोजें",
     browseSub: "तुरंत Param 2 अर्थ-आधारित खोज चलाने के लिए नीचे किसी भी श्रेणी पर क्लिक करें।",
     browseCards: [
@@ -258,6 +264,9 @@ window.YOJANA_I18N = {
     networkError: "नेटवर्क त्रुटी — कृपया तुमचे इंटरनेट तपासा आणि पुन्हा प्रयत्न करा.",
     resultsAnnounce: "{n} जुळणाऱ्या योजना दाखवल्या आहेत.",
     notSureAnnounce: "खात्रीशीर योजना सापडली नाही. CSC आणि ग्रामपंचायत मार्गदर्शन दाखवले आहे.",
+    activeFiltersLabel: "लागू फिल्टर्स:",
+    clearAll: "सर्व काढा",
+    removeFilterPrefix: "फिल्टर काढा",
     browseHeading: "तुमच्या परिस्थितीनुसार शोधा",
     browseSub: "त्वरित Param 2 अर्थ-शोध सुरू करण्यासाठी खालीलपैकी एका पर्यायावर क्लिक करा.",
     browseCards: [
