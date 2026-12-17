@@ -6,7 +6,7 @@
   <title>Yojana Finder — Government Scheme Search</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Noto+Sans+Devanagari:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -14,82 +14,125 @@
 
   <div id="standin-banner" class="standin-banner hidden" role="alert"></div>
 
-  <main id="main-content" class="container">
-    <header class="header">
+  <div class="nav-shell">
+    <header class="floating-nav" role="banner">
       <div class="brand-wrap">
-        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M4 18h16M6 18v-7m4 7v-7m4 7v-7m4 7v-7M12 3l9 5H3l9-5z" />
+        <svg class="brand-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <circle cx="16" cy="16" r="14" stroke="#0E4B94" stroke-width="2.2" />
+          <path d="M16 4v24M4 16h24M7.5 7.5l17 17M24.5 7.5l-17 17" stroke="#E08E26" stroke-width="1.8" stroke-linecap="round" />
+          <circle cx="16" cy="16" r="4.5" fill="#0E4B94" />
         </svg>
-        <h1 id="brand-title">Yojana Finder</h1>
+        <span id="brand-title" class="brand-name">Yojana Finder</span>
       </div>
-      <div class="lang-picker">
-        <label for="lang-select" id="lang-label">Language</label>
-        <select id="lang-select">
-          <option value="en">English</option>
-          <option value="hi">हिन्दी (Hindi)</option>
-          <option value="mr">मराठी (Marathi)</option>
-        </select>
+
+      <div class="nav-controls">
+        <span id="nav-corpus-pill" class="nav-pill-meta">Param 2 · 4,688 schemes</span>
+        <div class="lang-picker">
+          <label for="lang-select" id="lang-label" class="sr-only">Language</label>
+          <select id="lang-select" aria-label="Language">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी</option>
+            <option value="mr">मराठी</option>
+          </select>
+        </div>
+        <a href="#search-form" class="nav-cta">Ask</a>
       </div>
     </header>
+  </div>
 
-    <p id="subtitle" class="subtitle"></p>
-
-    <section class="card" aria-labelledby="ask-label">
-      <form id="search-form">
-        <label id="ask-label" class="ask-label" for="query-input"></label>
-        <textarea id="query-input" name="query" required></textarea>
-
-        <div class="examples-wrap">
-          <div id="examples-title" class="examples-title"></div>
-          <div id="examples-list" class="examples-list"></div>
+  <main id="main-content" class="container">
+    <section class="hero-grid" aria-labelledby="hero-heading">
+      <div class="hero-copy">
+        <div class="eyebrow">
+          <span class="eyebrow-dot" aria-hidden="true"></span>
+          BharatGen Param 2 Embedding
         </div>
+        <h1 id="hero-heading" class="hero-title">Which government schemes fit me?</h1>
+        <p id="subtitle" class="subtitle"></p>
 
-        <details class="filters-details">
-          <summary id="filters-toggle"></summary>
-          <div class="filters-grid">
-            <div class="field">
-              <label for="filter-state" id="state-label"></label>
-              <select id="filter-state" name="state"></select>
+        <ul class="trust-timeline" aria-label="Key guarantees">
+          <li>
+            <span class="timeline-node" aria-hidden="true"></span>
+            <div>
+              <strong>Multilingual meaning search</strong>
+              <span>Ask in Marathi, Hindi, or English — matched by meaning, not just exact keywords.</span>
             </div>
-            <div class="field">
-              <label for="filter-age" id="age-label"></label>
-              <input id="filter-age" name="age" type="number" min="0" max="120" />
+          </li>
+          <li>
+            <span class="timeline-node" aria-hidden="true"></span>
+            <div>
+              <strong>Zero LLM hallucination</strong>
+              <span>Every scheme card, eligibility rule, and link comes verbatim from public records.</span>
             </div>
-            <div class="field">
-              <label for="filter-gender" id="gender-label"></label>
-              <select id="filter-gender" name="gender"></select>
+          </li>
+          <li>
+            <span class="timeline-node" aria-hidden="true"></span>
+            <div>
+              <strong>Honest when unsure</strong>
+              <span>Below our calibrated cutoff, we point you to your nearest CSC / Gram Panchayat.</span>
             </div>
-            <div class="field">
-              <label for="filter-category" id="category-label"></label>
-              <select id="filter-category" name="category"></select>
-            </div>
-            <div class="field">
-              <label for="filter-income" id="income-label"></label>
-              <select id="filter-income" name="income"></select>
-            </div>
-            <div class="field">
-              <label for="filter-occupation" id="occupation-label"></label>
-              <select id="filter-occupation" name="occupation"></select>
-            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="ask-card card" aria-labelledby="ask-label">
+        <form id="search-form">
+          <label id="ask-label" class="ask-label" for="query-input"></label>
+          <textarea id="query-input" name="query" required></textarea>
+
+          <div class="examples-wrap">
+            <div id="examples-title" class="examples-title"></div>
+            <div id="examples-list" class="examples-list"></div>
           </div>
-        </details>
 
-        <button id="search-btn" class="primary-btn" type="submit">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-            <circle cx="11" cy="11" r="8" />
-            <path d="M21 21l-4.35-4.35" />
-          </svg>
-          <span id="search-btn-text">Find Matching Schemes</span>
-        </button>
-      </form>
+          <details class="filters-details">
+            <summary id="filters-toggle"></summary>
+            <div class="filters-grid">
+              <div class="field">
+                <label for="filter-state" id="state-label"></label>
+                <select id="filter-state" name="state"></select>
+              </div>
+              <div class="field">
+                <label for="filter-age" id="age-label"></label>
+                <input id="filter-age" name="age" type="number" min="0" max="120" />
+              </div>
+              <div class="field">
+                <label for="filter-gender" id="gender-label"></label>
+                <select id="filter-gender" name="gender"></select>
+              </div>
+              <div class="field">
+                <label for="filter-category" id="category-label"></label>
+                <select id="filter-category" name="category"></select>
+              </div>
+              <div class="field">
+                <label for="filter-income" id="income-label"></label>
+                <select id="filter-income" name="income"></select>
+              </div>
+              <div class="field">
+                <label for="filter-occupation" id="occupation-label"></label>
+                <select id="filter-occupation" name="occupation"></select>
+              </div>
+            </div>
+          </details>
+
+          <button id="search-btn" class="primary-btn" type="submit">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <path d="M21 21l-4.35-4.35" />
+            </svg>
+            <span id="search-btn-text">Find Matching Schemes</span>
+          </button>
+        </form>
+      </div>
     </section>
 
-    <section id="results-section" class="hidden" aria-live="polite">
-      <div id="status-pill" class="info-pill hidden"></div>
-
-      <div class="tabs" role="tablist">
-        <button id="tab-meaning" class="tab-btn" role="tab" aria-selected="true" type="button"></button>
-        <button id="tab-words" class="tab-btn" role="tab" aria-selected="false" type="button"></button>
+    <section id="results-section" class="results-section hidden" aria-live="polite">
+      <div class="results-toolbar">
+        <div class="tabs" role="tablist">
+          <button id="tab-meaning" class="tab-btn" role="tab" aria-selected="true" type="button"></button>
+          <button id="tab-words" class="tab-btn" role="tab" aria-selected="false" type="button"></button>
+        </div>
+        <div id="status-pill" class="info-pill hidden"></div>
       </div>
 
       <div id="panel-meaning" role="tabpanel" aria-labelledby="tab-meaning"></div>
@@ -98,7 +141,7 @@
 
     <footer class="footer">
       <span id="footer-model"></span>
-      <span id="footer-stats"></span>
+      <span id="footer-stats" class="mono-stat"></span>
     </footer>
   </main>
 

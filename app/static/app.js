@@ -102,9 +102,19 @@
     const card = document.createElement("article");
     card.className = "card scheme-card";
 
+    const header = document.createElement("div");
+    header.className = "scheme-header";
     const h2 = document.createElement("h2");
     h2.textContent = item.name;
-    card.appendChild(h2);
+    header.appendChild(h2);
+
+    if (typeof item.score === "number") {
+      const sp = document.createElement("span");
+      sp.className = "score-pill";
+      sp.textContent = `score ${item.score.toFixed(2)}`;
+      header.appendChild(sp);
+    }
+    card.appendChild(header);
 
     const badges = document.createElement("div");
     badges.className = "badge-row";
@@ -132,23 +142,29 @@
     benefit.textContent = item.benefit_one_liner;
     card.appendChild(benefit);
 
+    const bodyGrid = document.createElement("div");
+    bodyGrid.className = "scheme-body-grid";
+
     if (item.eligibility_text) {
+      const eligCol = document.createElement("div");
       const elLbl = document.createElement("div");
       elLbl.className = "section-label";
       elLbl.textContent = t("eligibility");
-      card.appendChild(elLbl);
+      eligCol.appendChild(elLbl);
 
       const elTxt = document.createElement("p");
       elTxt.className = "elig-text";
       elTxt.textContent = item.eligibility_text.slice(0, 360) + (item.eligibility_text.length > 360 ? "…" : "");
-      card.appendChild(elTxt);
+      eligCol.appendChild(elTxt);
+      bodyGrid.appendChild(eligCol);
     }
 
     if (item.documents && item.documents.length > 0) {
+      const docsCol = document.createElement("div");
       const docLbl = document.createElement("div");
       docLbl.className = "section-label";
       docLbl.textContent = t("documents");
-      card.appendChild(docLbl);
+      docsCol.appendChild(docLbl);
 
       const ul = document.createElement("ul");
       ul.className = "docs-list";
@@ -157,7 +173,11 @@
         li.textContent = d;
         ul.appendChild(li);
       });
-      card.appendChild(ul);
+      docsCol.appendChild(ul);
+      bodyGrid.appendChild(docsCol);
+    }
+    if (bodyGrid.children.length > 0) {
+      card.appendChild(bodyGrid);
     }
 
     const actions = document.createElement("div");
