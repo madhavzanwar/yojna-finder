@@ -1,0 +1,26 @@
+# Secrets & environment
+.env
+.env.*
+*.env
+
+# Logs
+logs/
+*.log
+
+# Raw data & large artifacts
+data/raw/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
