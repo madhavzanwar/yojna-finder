@@ -1,0 +1,13 @@
+{
+  "backend": "param2",
+  "model": "param2-embedding",
+  "dim": 2048,
+  "dtype": "float16",
+  "count": 4688,
+  "field_mode": "C_name_benefits_elig",
+  "shards": [
+    "vectors_000.npy"
+  ],
+  "created_at": "2026-12-17T01:43:45.806368+00:00",
+  "cost_inr": 0.0
+}

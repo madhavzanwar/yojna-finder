@@ -20,15 +20,7 @@ if not API_KEY:
     raise SystemExit("BHARATGEN_API_KEY not set")
 
 CANDIDATE_URLS = [
-    "https://api.bharatgen.com/v1/embeddings",
-    "https://api.bharatgen.ai/v1/embeddings",
-    "https://api.bharatgen.in/v1/embeddings",
-    "https://api.bharatgen.org/v1/embeddings",
-    "https://inference.bharatgen.com/v1/embeddings",
-    "https://platform.bharatgen.com/v1/embeddings",
-    "https://portal.bharatgen.com/v1/embeddings",
-    "https://embeddathon.bharatgen.com/v1/embeddings",
-    "https://bharatgen.com/api/v1/embeddings",
+    os.environ.get("BHARATGEN_API_URL", "https://api-3cf4b59f.bharatgen.com/v1/embeddings"),
 ]
 
 HEADERS = {
