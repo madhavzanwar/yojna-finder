@@ -8,6 +8,7 @@ from app.parsers import (
     parse_income_limit,
     parse_occupation,
     strip_html,
+    strip_markdown,
 )
 
 
@@ -15,6 +16,11 @@ def test_strip_html():
     assert strip_html("<p>Hello &amp; <b>world</b></p>") == "Hello & world"
     assert strip_html("null") == ""
     assert strip_html(None) == ""
+
+
+def test_strip_markdown():
+    assert strip_markdown("**Access to Micro-Loan:** Rs 10,000") == "Access to Micro-Loan: Rs 10,000"
+    assert strip_markdown("> __Important__ note") == "Important note"
 
 
 def test_normalize_state():
@@ -29,6 +35,7 @@ def test_parse_age_bounds():
     assert parse_age_bounds("null", "null", "Age between 21 to 45 years") == (21, 45)
     assert parse_age_bounds("null", "null", "No age mentioned") == ("unknown", "unknown")
     assert parse_age_bounds("70", "20") == ("unknown", "unknown")
+    assert parse_age_bounds("inf", "nan") == ("unknown", "unknown")
 
 
 def test_parse_gender():
@@ -58,3 +65,5 @@ def test_parse_occupation():
 def test_parse_documents():
     docs = parse_documents("1. Aadhaar Card; 2. Ration Card | Bank Passbook")
     assert docs == ["Aadhaar Card", "Ration Card", "Bank Passbook"]
+    html_docs = parse_documents("<ul><li>Aadhaar Card</li><li>Income Certificate</li></ul>")
+    assert html_docs == ["Aadhaar Card", "Income Certificate"]

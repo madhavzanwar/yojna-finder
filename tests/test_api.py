@@ -53,6 +53,7 @@ def test_api_endpoints(tmp_path, monkeypatch):
     client = TestClient(main.app)
     r_home = client.get("/")
     assert r_home.status_code == 200
+    assert r_home.headers.get("x-content-type-options") == "nosniff"
     assert "Yojana Finder" in r_home.text
 
     r_status = client.get("/api/status")

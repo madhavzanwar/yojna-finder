@@ -130,5 +130,16 @@ def test_search_cosine_filters_and_notsure(tmp_path, monkeypatch):
     assert res_off["not_sure"] is True
     assert res_off["results"] == []
 
-    # BM25 word search finds s1
+    # BM25 word search finds s1 with Keyword relevance label
     assert res["bm25_results"][0]["id"] == "s1"
+    assert any("Keyword relevance" in w for w in res["bm25_results"][0]["why_matched"])
+
+    # Unsafe javascript: URL is stripped in _format_card
+    bad_card = eng._format_card(
+        {"id": "x", "name": "**Bold** Scheme", "official_url": "javascript:alert(1)", "apply_url": "javascript:alert(1)"},
+        0.9,
+        UserFacts(),
+    )
+    assert bad_card["name"] == "Bold Scheme"
+    assert bad_card["official_url"] == ""
+    assert bad_card["apply_url"] == ""

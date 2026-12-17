@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <a id="skip-link" class="skip-link" href="#main-content">Skip to main content</a>
 
   <div id="standin-banner" class="standin-banner hidden" role="alert"></div>
 
@@ -35,7 +35,7 @@
             <option value="mr">मराठी</option>
           </select>
         </div>
-        <a href="#search-form" class="nav-cta">Ask</a>
+        <a id="nav-cta" href="#search-form" class="nav-cta">Ask</a>
       </div>
     </header>
   </div>
@@ -45,31 +45,31 @@
       <div class="hero-copy">
         <div class="eyebrow">
           <span class="eyebrow-dot" aria-hidden="true"></span>
-          BharatGen Param 2 Embedding
+          <span id="eyebrow-text">BharatGen Param 2 Embedding</span>
         </div>
         <h1 id="hero-heading" class="hero-title">Which government schemes fit me?</h1>
         <p id="subtitle" class="subtitle"></p>
 
-        <ul class="trust-timeline" aria-label="Key guarantees">
+        <ul id="trust-timeline" class="trust-timeline" aria-label="Key guarantees">
           <li>
             <span class="timeline-node" aria-hidden="true"></span>
             <div>
-              <strong>Multilingual meaning search</strong>
-              <span>Ask in Marathi, Hindi, or English — matched by meaning, not just exact keywords.</span>
+              <strong id="trust1-title">Multilingual meaning search</strong>
+              <span id="trust1-desc">Ask in Marathi, Hindi, or English — matched by meaning, not just exact keywords.</span>
             </div>
           </li>
           <li>
             <span class="timeline-node" aria-hidden="true"></span>
             <div>
-              <strong>Zero LLM hallucination</strong>
-              <span>Every scheme card, eligibility rule, and link comes verbatim from public records.</span>
+              <strong id="trust2-title">Zero LLM hallucination</strong>
+              <span id="trust2-desc">Every scheme card, eligibility rule, and link comes verbatim from public records.</span>
             </div>
           </li>
           <li>
             <span class="timeline-node" aria-hidden="true"></span>
             <div>
-              <strong>Honest when unsure</strong>
-              <span>Below our calibrated cutoff, we point you to your nearest CSC / Gram Panchayat.</span>
+              <strong id="trust3-title">Honest when unsure</strong>
+              <span id="trust3-desc">Below our calibrated cutoff, we point you to your nearest CSC / Gram Panchayat.</span>
             </div>
           </li>
         </ul>
@@ -126,11 +126,13 @@
       </div>
     </section>
 
-    <section id="results-section" class="results-section hidden" aria-live="polite">
+    <div id="results-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <section id="results-section" class="results-section hidden" tabindex="-1">
       <div class="results-toolbar">
-        <div class="tabs" role="tablist">
-          <button id="tab-meaning" class="tab-btn" role="tab" aria-selected="true" type="button"></button>
-          <button id="tab-words" class="tab-btn" role="tab" aria-selected="false" type="button"></button>
+        <div id="results-tablist" class="tabs" role="tablist" aria-label="Search comparison">
+          <button id="tab-meaning" class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-meaning" tabindex="0" type="button"></button>
+          <button id="tab-words" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-words" tabindex="-1" type="button"></button>
         </div>
         <div id="status-pill" class="info-pill hidden"></div>
       </div>

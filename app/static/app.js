@@ -2,6 +2,7 @@
   const I18N = window.YOJANA_I18N;
   let currentLang = "en";
   let lastResponse = null;
+  let lastStatus = null;
   let activeTab = "meaning";
 
   const el = (id) => document.getElementById(id);
@@ -10,12 +11,58 @@
     return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
   }
 
+  function safeHttpUrl(raw) {
+    if (!raw || typeof raw !== "string") return "";
+    try {
+      const u = new URL(raw.trim());
+      if (u.protocol === "http:" || u.protocol === "https:") {
+        return u.toString();
+      }
+    } catch (_) {
+      return "";
+    }
+    return "";
+  }
+
+  function cleanDisplay(text) {
+    if (!text) return "";
+    return String(text).replace(/\*\*(.+?)\*\*/g, "$1").replace(/__(.+?)__/g, "$1").trim();
+  }
+
+  function wordTrim(text, maxLen) {
+    if (!text || text.length <= maxLen) return text;
+    const cut = text.slice(0, maxLen);
+    const lastSpace = cut.lastIndexOf(" ");
+    return (lastSpace > maxLen * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd() + "…";
+  }
+
+  function updateStatusLabels() {
+    if (!lastStatus) return;
+    const countStr = Number(lastStatus.record_count || 0).toLocaleString();
+    el("nav-corpus-pill").textContent = `Param 2 · ${countStr} ${t("schemesWord")}`;
+    el("footer-stats").textContent = `${countStr} ${t("schemesWord")} · ${lastStatus.model} (${lastStatus.vector_backend})`;
+  }
+
   function applyTranslations() {
     document.documentElement.lang = currentLang;
+    document.title = t("pageTitle");
+    el("skip-link").textContent = t("skipLink");
     el("brand-title").textContent = t("brand");
+    el("nav-cta").textContent = t("navAsk");
+    el("eyebrow-text").textContent = t("eyebrow");
+    el("hero-heading").textContent = t("heroHeading");
     el("subtitle").textContent = t("subtitle");
+    el("trust-timeline").setAttribute("aria-label", t("trustLabel"));
+    el("trust1-title").textContent = t("trust1Title");
+    el("trust1-desc").textContent = t("trust1Desc");
+    el("trust2-title").textContent = t("trust2Title");
+    el("trust2-desc").textContent = t("trust2Desc");
+    el("trust3-title").textContent = t("trust3Title");
+    el("trust3-desc").textContent = t("trust3Desc");
+
     el("standin-banner").textContent = t("standinBanner");
     el("lang-label").textContent = t("langLabel");
+    el("lang-select").setAttribute("aria-label", t("langLabel"));
     el("ask-label").textContent = t("askLabel");
     el("query-input").placeholder = t("askPlaceholder");
     el("examples-title").textContent = t("examplesTitle");
@@ -28,11 +75,13 @@
     el("income-label").textContent = t("incomeLabel");
     el("occupation-label").textContent = t("occupationLabel");
     el("search-btn-text").textContent = t("searchBtn");
+    el("results-tablist").setAttribute("aria-label", t("tabsLabel"));
     el("tab-meaning").textContent = t("tabMeaning");
     el("tab-words").textContent = t("tabWords");
     el("footer-model").textContent = t("footerModel");
 
-    // Populate example chips
+    updateStatusLabels();
+
     const exList = el("examples-list");
     exList.innerHTML = "";
     t("examples").forEach((exText) => {
@@ -47,7 +96,6 @@
       exList.appendChild(btn);
     });
 
-    // Populate select options preserving values
     populateSelect("filter-gender", [
       ["", t("genderAny")],
       ["female", t("genderFemale")],
@@ -58,7 +106,7 @@
       ["SC", "SC"],
       ["ST", "ST"],
       ["OBC", "OBC"],
-      ["General", "General"],
+      ["General", t("catGeneral")],
     ]);
     populateSelect("filter-income", [
       ["", t("incomeAny")],
@@ -98,30 +146,33 @@
     sel.value = prev;
   }
 
-  function createSchemeCard(item) {
+  function createSchemeCard(item, isBm25 = false) {
     const card = document.createElement("article");
     card.className = "card scheme-card";
 
     const header = document.createElement("div");
     header.className = "scheme-header";
     const h2 = document.createElement("h2");
-    h2.textContent = item.name;
+    h2.textContent = cleanDisplay(item.name);
     header.appendChild(h2);
 
     if (typeof item.score === "number") {
       const sp = document.createElement("span");
       sp.className = "score-pill";
-      sp.textContent = `score ${item.score.toFixed(2)}`;
+      const lbl = isBm25 ? t("keywordScoreLabel") : t("scoreLabel");
+      sp.textContent = `${lbl} ${item.score.toFixed(2)}`;
       header.appendChild(sp);
     }
     card.appendChild(header);
 
     const badges = document.createElement("div");
     badges.className = "badge-row";
-    const stateBadge = document.createElement("span");
-    stateBadge.className = "badge";
-    stateBadge.textContent = item.state;
-    badges.appendChild(stateBadge);
+    if (item.state && item.state !== "unknown") {
+      const stateBadge = document.createElement("span");
+      stateBadge.className = "badge";
+      stateBadge.textContent = item.state;
+      badges.appendChild(stateBadge);
+    }
 
     if (item.ministry && item.ministry !== "unknown") {
       const minBadge = document.createElement("span");
@@ -139,13 +190,14 @@
 
     const benefit = document.createElement("p");
     benefit.className = "benefit-line";
-    benefit.textContent = item.benefit_one_liner;
+    benefit.textContent = cleanDisplay(item.benefit_one_liner);
     card.appendChild(benefit);
 
     const bodyGrid = document.createElement("div");
     bodyGrid.className = "scheme-body-grid";
 
-    if (item.eligibility_text) {
+    const cleanElig = cleanDisplay(item.eligibility_text);
+    if (cleanElig) {
       const eligCol = document.createElement("div");
       const elLbl = document.createElement("div");
       elLbl.className = "section-label";
@@ -154,8 +206,23 @@
 
       const elTxt = document.createElement("p");
       elTxt.className = "elig-text";
-      elTxt.textContent = item.eligibility_text.slice(0, 360) + (item.eligibility_text.length > 360 ? "…" : "");
+      const shortElig = wordTrim(cleanElig, 320);
+      elTxt.textContent = shortElig;
       eligCol.appendChild(elTxt);
+
+      if (cleanElig.length > 320) {
+        let expanded = false;
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "expand-btn";
+        toggleBtn.textContent = t("showMore");
+        toggleBtn.addEventListener("click", () => {
+          expanded = !expanded;
+          elTxt.textContent = expanded ? cleanElig : shortElig;
+          toggleBtn.textContent = expanded ? t("showLess") : t("showMore");
+        });
+        eligCol.appendChild(toggleBtn);
+      }
       bodyGrid.appendChild(eligCol);
     }
 
@@ -170,9 +237,14 @@
       ul.className = "docs-list";
       item.documents.slice(0, 5).forEach((d) => {
         const li = document.createElement("li");
-        li.textContent = d;
+        li.textContent = cleanDisplay(d);
         ul.appendChild(li);
       });
+      if (item.documents.length > 5) {
+        const moreLi = document.createElement("li");
+        moreLi.textContent = `+${item.documents.length - 5} ${t("moreDocs")}`;
+        ul.appendChild(moreLi);
+      }
       docsCol.appendChild(ul);
       bodyGrid.appendChild(docsCol);
     }
@@ -182,13 +254,16 @@
 
     const actions = document.createElement("div");
     actions.className = "card-actions";
-    const link = document.createElement("a");
-    link.className = "apply-link";
-    link.href = item.apply_url || item.official_url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = t("applyBtn");
-    actions.appendChild(link);
+    const safeUrl = safeHttpUrl(item.apply_url) || safeHttpUrl(item.official_url);
+    if (safeUrl) {
+      const link = document.createElement("a");
+      link.className = "apply-link";
+      link.href = safeUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = t("applyBtn");
+      actions.appendChild(link);
+    }
 
     const note = document.createElement("p");
     note.className = "outdated-note";
@@ -197,6 +272,22 @@
 
     card.appendChild(actions);
     return card;
+  }
+
+  function renderError(message) {
+    lastResponse = null;
+    el("results-section").classList.remove("hidden");
+    el("status-pill").classList.add("hidden");
+    const pMeaning = el("panel-meaning");
+    pMeaning.innerHTML = "";
+    const box = document.createElement("div");
+    box.className = "card error-card";
+    box.setAttribute("role", "alert");
+    box.textContent = message;
+    pMeaning.appendChild(box);
+    el("panel-words").innerHTML = "";
+    el("results-live").textContent = message;
+    switchTab("meaning");
   }
 
   function renderResults(data) {
@@ -227,8 +318,10 @@
       p2.textContent = t("notSureTip");
       box.append(h2, p1, p2);
       pMeaning.appendChild(box);
+      el("results-live").textContent = t("notSureAnnounce");
     } else {
-      data.results.forEach((item) => pMeaning.appendChild(createSchemeCard(item)));
+      data.results.forEach((item) => pMeaning.appendChild(createSchemeCard(item, false)));
+      el("results-live").textContent = t("resultsAnnounce").replace("{n}", String(data.results.length));
     }
 
     const pWords = el("panel-words");
@@ -239,7 +332,7 @@
       empty.textContent = t("noBm25");
       pWords.appendChild(empty);
     } else {
-      data.bm25_results.forEach((item) => pWords.appendChild(createSchemeCard(item)));
+      data.bm25_results.forEach((item) => pWords.appendChild(createSchemeCard(item, true)));
     }
   }
 
@@ -247,7 +340,9 @@
     activeTab = tab;
     const isMeaning = tab === "meaning";
     el("tab-meaning").setAttribute("aria-selected", String(isMeaning));
+    el("tab-meaning").setAttribute("tabindex", isMeaning ? "0" : "-1");
     el("tab-words").setAttribute("aria-selected", String(!isMeaning));
+    el("tab-words").setAttribute("tabindex", !isMeaning ? "0" : "-1");
     el("panel-meaning").classList.toggle("hidden", !isMeaning);
     el("panel-words").classList.toggle("hidden", isMeaning);
   }
@@ -257,27 +352,38 @@
       currentLang = e.target.value;
       applyTranslations();
     });
+
     el("tab-meaning").addEventListener("click", () => switchTab("meaning"));
     el("tab-words").addEventListener("click", () => switchTab("words"));
+    el("results-tablist").addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        const next = activeTab === "meaning" ? "words" : "meaning";
+        switchTab(next);
+        el(next === "meaning" ? "tab-meaning" : "tab-words").focus();
+      }
+    });
 
-    // Load states & status
+    // Always initialize state dropdown with default option before fetching
+    populateSelect("filter-state", [["", t("stateAny")]]);
+
     try {
       const [stRes, statesRes] = await Promise.all([
         fetch("/api/status"),
         fetch("/api/states"),
       ]);
       if (stRes.ok) {
-        const st = await stRes.json();
-        el("standin-banner").classList.toggle("hidden", !st.standin_active);
-        el("footer-stats").textContent = `${st.record_count} schemes · ${st.model} (${st.vector_backend})`;
+        lastStatus = await stRes.json();
+        el("standin-banner").classList.toggle("hidden", !lastStatus.standin_active);
+        updateStatusLabels();
       }
       if (statesRes.ok) {
         const sd = await statesRes.json();
-        const pairs = [["", t("stateAny")]].concat(sd.states.map((s) => [s, s]));
+        const pairs = [["", t("stateAny")]].concat((sd.states || []).map((s) => [s, s]));
         populateSelect("filter-state", pairs);
       }
     } catch (_) {
-      // Ignore initial status error
+      // Keep default state option and continue
     }
 
     applyTranslations();
@@ -285,7 +391,11 @@
     el("search-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const q = el("query-input").value.trim();
-      if (!q) return;
+      if (!q) {
+        el("query-input").value = "";
+        el("query-input").focus();
+        return;
+      }
       const btn = el("search-btn");
       btn.disabled = true;
       el("search-btn-text").textContent = t("searching");
@@ -305,9 +415,20 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
+        if (!resp.ok) {
+          if (resp.status === 429) {
+            renderError(t("rateLimitError"));
+          } else {
+            renderError(t("serverError"));
+          }
+          return;
+        }
         const data = await resp.json();
         renderResults(data);
         switchTab("meaning");
+        el("results-section").scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (_) {
+        renderError(t("networkError"));
       } finally {
         btn.disabled = false;
         el("search-btn-text").textContent = t("searchBtn");

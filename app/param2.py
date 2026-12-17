@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -23,6 +24,7 @@ LOG_PATH = ROOT / "logs" / "model_calls.jsonl"
 CONFIG_PATH = ROOT / "config.json"
 
 USER_AGENT = "YojanaFinder/1.0 (BharatGen-Embeddathon-2026)"
+_LOG_LOCK = threading.Lock()
 
 
 def _load_dotenv() -> None:
@@ -32,7 +34,8 @@ def _load_dotenv() -> None:
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
                 k, v = line.split("=", 1)
-                os.environ.setdefault(k.strip(), v.strip())
+                val = v.strip().strip("'\"")
+                os.environ.setdefault(k.strip(), val)
 
 
 def _load_config() -> dict:
@@ -74,7 +77,6 @@ def _log_call(
     backend: str = "param2",
 ) -> None:
     """Append a single call record to logs/model_calls.jsonl (never logs secrets)."""
-    LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
     record = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "kind": kind,
@@ -85,8 +87,10 @@ def _log_call(
         "status": status,
         "cost_inr": cost,
     }
-    with open(LOG_PATH, "a", encoding="utf-8") as f:
-        f.write(json.dumps(record) + "\n")
+    with _LOG_LOCK:
+        LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        with open(LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(json.dumps(record) + "\n")
 
 
 def _standin_embed(texts: list[str], dim: int = 2048) -> np.ndarray:
@@ -100,7 +104,6 @@ def _standin_embed(texts: list[str], dim: int = 2048) -> np.ndarray:
     for i, text in enumerate(texts):
         clean = text.lower().strip()
         tokens = clean.split()
-        # Include word unigrams + char 3-grams for basic lexical overlap
         grams = list(tokens)
         for tok in tokens:
             padded = f"#{tok}#"
@@ -160,50 +163,67 @@ def embed_texts(
         payload["instruction"] = instruction
 
     timeout = float(cfg.get("timeout_seconds", 30.0))
-    max_retries = int(cfg.get("max_retries", 3))
+    max_retries = max(1, int(cfg.get("max_retries", 3)))
 
     last_err: Exception | None = None
     t0 = time.perf_counter()
-    for attempt in range(max_retries):
-        try:
-            with httpx.Client(timeout=timeout) as client:
+    with httpx.Client(timeout=timeout) as client:
+        for attempt in range(max_retries):
+            try:
                 resp = client.post(api_url, headers=headers, json=payload)
-            if resp.status_code == 200:
-                data = resp.json()
-                items = sorted(data["data"], key=lambda d: d.get("index", 0))
-                arr = np.array([d["embedding"] for d in items], dtype=np.float32)
-                norms = np.linalg.norm(arr, axis=1, keepdims=True)
-                norms = np.where(norms == 0, 1.0, norms)
-                arr = (arr / norms).astype(np.float32)
-                _log_call(kind, len(texts), total_chars, time.perf_counter() - t0, "ok", 0.0, backend="param2")
-                return arr
-            if resp.status_code in {429, 500, 502, 503, 504} and attempt < max_retries - 1:
-                time.sleep(1.5 * (2**attempt))
-                continue
-            _log_call(
-                kind,
-                len(texts),
-                total_chars,
-                time.perf_counter() - t0,
-                f"http_{resp.status_code}",
-                0.0,
-                backend="param2",
-            )
-            raise RuntimeError(f"Param 2 API returned HTTP {resp.status_code}: {resp.text[:200]}")
-        except httpx.HTTPError as exc:
-            last_err = exc
-            if attempt < max_retries - 1:
-                time.sleep(1.5 * (2**attempt))
-                continue
-            _log_call(
-                kind,
-                len(texts),
-                total_chars,
-                time.perf_counter() - t0,
-                f"err_{type(exc).__name__}",
-                0.0,
-                backend="param2",
-            )
-            raise RuntimeError(f"Param 2 API request failed: {exc}") from exc
+                if resp.status_code == 200:
+                    try:
+                        data = resp.json()
+                        items = sorted(data["data"], key=lambda d: d.get("index", 0))
+                        arr = np.array([d["embedding"] for d in items], dtype=np.float32)
+                    except (ValueError, KeyError, TypeError) as exc:
+                        _log_call(
+                            kind,
+                            len(texts),
+                            total_chars,
+                            time.perf_counter() - t0,
+                            "err_bad_response",
+                            0.0,
+                            backend="param2",
+                        )
+                        raise RuntimeError(f"Malformed Param 2 response: {exc}") from exc
+
+                    norms = np.linalg.norm(arr, axis=1, keepdims=True)
+                    norms = np.where(norms == 0, 1.0, norms)
+                    arr = (arr / norms).astype(np.float32)
+                    _log_call(kind, len(texts), total_chars, time.perf_counter() - t0, "ok", 0.0, backend="param2")
+                    return arr
+
+                if resp.status_code in {429, 500, 502, 503, 504} and attempt < max_retries - 1:
+                    retry_after = getattr(resp, "headers", {}).get("Retry-After")
+                    delay = float(retry_after) if retry_after and retry_after.isdigit() else 1.5 * (2**attempt)
+                    time.sleep(min(delay, 15.0))
+                    continue
+
+                _log_call(
+                    kind,
+                    len(texts),
+                    total_chars,
+                    time.perf_counter() - t0,
+                    f"http_{resp.status_code}",
+                    0.0,
+                    backend="param2",
+                )
+                raise RuntimeError(f"Param 2 API returned HTTP {resp.status_code}: {resp.text[:200]}")
+            except httpx.HTTPError as exc:
+                last_err = exc
+                if attempt < max_retries - 1:
+                    time.sleep(1.5 * (2**attempt))
+                    continue
+                _log_call(
+                    kind,
+                    len(texts),
+                    total_chars,
+                    time.perf_counter() - t0,
+                    f"err_{type(exc).__name__}",
+                    0.0,
+                    backend="param2",
+                )
+                raise RuntimeError(f"Param 2 API request failed: {exc}") from exc
 
     raise RuntimeError(f"Param 2 API failed after {max_retries} retries: {last_err}")

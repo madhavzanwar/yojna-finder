@@ -14,7 +14,7 @@
   --color-saffron: #E08E26;
   --color-saffron-bg: #FFF6E8;
   --color-saffron-border: #F3D19E;
-  --color-india-green: #138808;
+  --color-india-green: #0E6605;
   --color-india-green-bg: #EAF6E8;
   --color-india-green-border: #B8DFB3;
   --color-border: #E5DDD0;
@@ -427,9 +427,11 @@ textarea#query-input {
 
 .tabs {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   background: var(--color-surface-muted);
   padding: 4px;
-  border-radius: var(--radius-pill);
+  border-radius: 16px;
   border: 1px solid var(--color-border);
   gap: 4px;
 }
@@ -553,6 +555,28 @@ textarea#query-input {
   color: var(--color-slate);
   font-size: 0.94rem;
 }
+.docs-list li + li {
+  margin-top: 4px;
+}
+
+.expand-btn {
+  background: none;
+  border: none;
+  padding: 4px 0;
+  margin-top: 6px;
+  color: var(--color-chakra-blue);
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.error-card {
+  background: #FEF2F2;
+  border: 1.5px solid #FCA5A5;
+  color: #991B1B;
+  font-weight: 600;
+}
 
 .card-actions {
   margin-top: 18px;
@@ -623,6 +647,16 @@ textarea#query-input {
   .nav-pill-meta,
   .nav-cta {
     display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: 16px;
+  }
+  .tab-btn {
+    padding: 8px 12px;
+    font-size: 0.88rem;
   }
 }
 

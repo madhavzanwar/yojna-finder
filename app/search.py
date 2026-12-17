@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,15 +12,16 @@ import numpy as np
 from rank_bm25 import BM25Okapi
 
 from app.param2 import embed_texts, is_standin_active, is_submission_mode
+from app.parsers import is_valid_url, strip_markdown
+
+logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMES_PATH = ROOT / "data" / "schemes.jsonl"
-META_PATH = ROOT / "data" / "vectors_meta.json"
 CONFIG_PATH = ROOT / "config.json"
-CACHE_TEXTS_PATH = ROOT / "data" / "query_cache.json"
-CACHE_VECS_PATH = ROOT / "data" / "query_cache.npy"
 
 _TOKEN_RE = re.compile(r"[a-zA-Z0-9\u0900-\u097F]+")
+_VALID_CATS = {"sc": "SC", "st": "ST", "obc": "OBC", "general": "General"}
 
 
 def tokenize(text: str) -> list[str]:
@@ -43,16 +45,16 @@ def passes_hard_filters(scheme: dict[str, Any], facts: UserFacts) -> bool:
     'unknown' NEVER excludes a scheme.
     """
     if facts.state and facts.state.lower() not in {"any", "all", "unknown", ""}:
-        s_state = str(scheme.get("state", "unknown"))
-        if s_state not in {"Central", "unknown"} and s_state.lower() != facts.state.lower():
+        s_state = str(scheme.get("state", "unknown")).strip()
+        if s_state.lower() not in {"central", "unknown"} and s_state.lower() != facts.state.strip().lower():
             return False
 
     if facts.age is not None:
         min_a = scheme.get("min_age", "unknown")
         max_a = scheme.get("max_age", "unknown")
-        if isinstance(min_a, int) and facts.age < min_a:
+        if isinstance(min_a, int) and not isinstance(min_a, bool) and facts.age < min_a:
             return False
-        if isinstance(max_a, int) and facts.age > max_a:
+        if isinstance(max_a, int) and not isinstance(max_a, bool) and facts.age > max_a:
             return False
 
     if facts.gender and facts.gender.lower() in {"female", "male"}:
@@ -60,37 +62,46 @@ def passes_hard_filters(scheme: dict[str, Any], facts: UserFacts) -> bool:
         if s_gender not in {"all", "unknown", facts.gender.lower()}:
             return False
 
-    if facts.category and facts.category in {"SC", "ST", "OBC", "General"}:
-        s_cat = scheme.get("category", "unknown")
-        if isinstance(s_cat, list) and s_cat and facts.category not in s_cat:
-            return False
+    if facts.category:
+        norm_cat = _VALID_CATS.get(facts.category.strip().lower())
+        if norm_cat:
+            s_cat = scheme.get("category", "unknown")
+            if isinstance(s_cat, list) and s_cat and norm_cat not in s_cat:
+                return False
 
     if facts.income is not None:
         s_inc = scheme.get("income_limit", "unknown")
-        if isinstance(s_inc, int) and facts.income > s_inc:
+        if isinstance(s_inc, int) and not isinstance(s_inc, bool) and facts.income > s_inc:
             return False
 
-    if facts.occupation and facts.occupation.lower() not in {"any", "unknown", ""}:
+    if facts.occupation and facts.occupation.lower() not in {"any", "all", "unknown", ""}:
         s_occ = str(scheme.get("occupation", "unknown")).lower()
-        if s_occ != "unknown" and s_occ != facts.occupation.lower():
+        if s_occ != "unknown" and s_occ != facts.occupation.strip().lower():
             return False
 
     return True
 
 
-def build_why_matched(scheme: dict[str, Any], facts: UserFacts, score: float) -> list[str]:
+def build_why_matched(
+    scheme: dict[str, Any],
+    facts: UserFacts,
+    score: float,
+    score_label: str = "Meaning similarity",
+) -> list[str]:
     """Generate transparent, non-AI reasons explaining why the scheme matched."""
-    reasons = [f"Meaning similarity: {score:.2f}"]
-    s_state = scheme.get("state", "unknown")
-    if s_state == "Central":
+    reasons = [f"{score_label}: {score:.2f}"]
+    s_state = str(scheme.get("state", "unknown"))
+    if s_state.lower() == "central":
         reasons.append("Central scheme (all India)")
-    elif facts.state and s_state.lower() == facts.state.lower():
+    elif facts.state and s_state.lower() == facts.state.strip().lower():
         reasons.append(f"State scheme: {s_state}")
-    if facts.gender and scheme.get("gender") == facts.gender.lower():
+    if facts.gender and str(scheme.get("gender", "")).lower() == facts.gender.lower():
         reasons.append(f"Targeted for {facts.gender.lower()} applicants")
-    if facts.category and isinstance(scheme.get("category"), list) and facts.category in scheme["category"]:
-        reasons.append(f"Includes {facts.category} category")
-    if facts.occupation and scheme.get("occupation") == facts.occupation.lower():
+    if facts.category:
+        norm_cat = _VALID_CATS.get(facts.category.strip().lower())
+        if norm_cat and isinstance(scheme.get("category"), list) and norm_cat in scheme["category"]:
+            reasons.append(f"Includes {norm_cat} category")
+    if facts.occupation and str(scheme.get("occupation", "")).lower() == facts.occupation.strip().lower():
         reasons.append(f"For {facts.occupation.lower()}")
     return reasons
 
@@ -128,26 +139,35 @@ class SchemeSearchEngine:
                 raise RuntimeError(
                     f"Vector count ({len(self.vectors)}) != scheme count ({len(self.schemes)})"
                 )
+            norms = np.linalg.norm(self.vectors, axis=1, keepdims=True)
+            norms = np.where(norms == 0, 1.0, norms)
+            self.vectors = (self.vectors / norms).astype(np.float32)
 
-        # Build BM25 index
-        corpus_tokens = [
-            tokenize(
-                f"{s.get('name', '')} {s.get('state', '')} {s.get('tags', '')} "
-                f"{s.get('description', '')} {s.get('benefits', '')} {s.get('eligibility_text', '')}"
-            )
-            for s in self.schemes
-        ]
-        self.bm25 = BM25Okapi(corpus_tokens)
+        # Build BM25 index (guard against empty corpus)
+        if self.schemes:
+            corpus_tokens = [
+                tokenize(
+                    f"{s.get('name', '')} {s.get('state', '')} {s.get('tags', '')} "
+                    f"{s.get('description', '')} {s.get('benefits', '')} {s.get('eligibility_text', '')}"
+                )
+                for s in self.schemes
+            ]
+            self.bm25: BM25Okapi | None = BM25Okapi(corpus_tokens)
+        else:
+            self.bm25 = None
 
-        # Load prepared-query cache if present
+        # Load prepared-query cache if present and valid
         self.query_cache: dict[str, int] = {}
         self.cache_vectors: np.ndarray | None = None
         c_texts = self.data_dir / "query_cache.json"
         c_vecs = self.data_dir / "query_cache.npy"
         if c_texts.exists() and c_vecs.exists():
             keys = json.loads(c_texts.read_text(encoding="utf-8"))
-            self.query_cache = {k: idx for idx, k in enumerate(keys)}
-            self.cache_vectors = np.load(c_vecs).astype(np.float32)
+            c_arr = np.load(c_vecs).astype(np.float32)
+            dim_ok = self.vectors is None or (c_arr.ndim == 2 and c_arr.shape[1] == self.vectors.shape[1])
+            if len(keys) == len(c_arr) and dim_ok:
+                self.query_cache = {k: idx for idx, k in enumerate(keys)}
+                self.cache_vectors = c_arr
 
     def status(self) -> dict[str, Any]:
         return {
@@ -158,23 +178,34 @@ class SchemeSearchEngine:
             "embedding_dim": self.vectors_meta.get("dim", self.config.get("embedding_dim", 2048)),
             "standin_active": is_standin_active() or self.vectors_meta.get("backend") == "standin",
             "submission_mode": is_submission_mode(),
-            "not_sure_threshold": float(self.config.get("not_sure_threshold", 0.38)),
+            "not_sure_threshold": float(self.config.get("not_sure_threshold", 0.58)),
             "prepared_cache_count": len(self.query_cache),
         }
 
-    def _format_card(self, scheme: dict[str, Any], score: float, facts: UserFacts) -> dict[str, Any]:
+    def _format_card(
+        self,
+        scheme: dict[str, Any],
+        score: float,
+        facts: UserFacts,
+        score_label: str = "Meaning similarity",
+    ) -> dict[str, Any]:
+        official_url = scheme.get("official_url", "")
+        apply_url = scheme.get("apply_url", "")
+        safe_official = official_url if is_valid_url(official_url) else ""
+        safe_apply = apply_url if is_valid_url(apply_url) else safe_official
+
         return {
-            "id": scheme["id"],
-            "name": scheme["name"],
-            "state": scheme["state"],
-            "ministry": scheme["ministry"],
-            "benefit_one_liner": scheme["benefit_one_liner"],
-            "eligibility_text": scheme["eligibility_text"],
-            "documents": scheme["documents"],
-            "official_url": scheme["official_url"],
-            "apply_url": scheme["apply_url"],
+            "id": scheme.get("id", ""),
+            "name": strip_markdown(scheme.get("name", "")),
+            "state": scheme.get("state", "unknown"),
+            "ministry": scheme.get("ministry", "unknown"),
+            "benefit_one_liner": strip_markdown(scheme.get("benefit_one_liner", "")),
+            "eligibility_text": strip_markdown(scheme.get("eligibility_text", "")),
+            "documents": [strip_markdown(d) for d in scheme.get("documents", []) if d],
+            "official_url": safe_official,
+            "apply_url": safe_apply,
             "score": round(float(score), 4),
-            "why_matched": build_why_matched(scheme, facts, score),
+            "why_matched": build_why_matched(scheme, facts, score, score_label=score_label),
         }
 
     def search(
@@ -189,13 +220,13 @@ class SchemeSearchEngine:
         threshold = (
             threshold_override
             if threshold_override is not None
-            else float(self.config.get("not_sure_threshold", 0.38))
+            else float(self.config.get("not_sure_threshold", 0.58))
         )
         clean_q = " ".join(query.strip().split())
-        if not clean_q:
+        if not clean_q or not self.schemes:
             return {
                 "not_sure": True,
-                "reason": "empty_query",
+                "reason": "empty_query" if not clean_q else "empty_corpus",
                 "results": [],
                 "bm25_results": [],
                 "top_score": 0.0,
@@ -203,18 +234,24 @@ class SchemeSearchEngine:
                 "fallback_bm25_only": False,
             }
 
-        # Precompute eligible mask
         eligible_mask = np.array(
             [passes_hard_filters(s, facts) for s in self.schemes], dtype=bool
         )
 
         # BM25 word search (always computed for side-by-side comparison)
         q_tokens = tokenize(clean_q)
-        bm25_scores = self.bm25.get_scores(q_tokens) if q_tokens else np.zeros(len(self.schemes))
+        bm25_scores = (
+            self.bm25.get_scores(q_tokens) if (self.bm25 is not None and q_tokens) else np.zeros(len(self.schemes))
+        )
         bm25_masked = np.where(eligible_mask, bm25_scores, -1e9)
         bm25_top_idx = np.argsort(-bm25_masked)[:k]
         bm25_results = [
-            self._format_card(self.schemes[int(idx)], float(bm25_scores[int(idx)]), facts)
+            self._format_card(
+                self.schemes[int(idx)],
+                float(bm25_scores[int(idx)]),
+                facts,
+                score_label="Keyword relevance",
+            )
             for idx in bm25_top_idx
             if eligible_mask[int(idx)] and bm25_scores[int(idx)] > 0
         ]
@@ -231,7 +268,8 @@ class SchemeSearchEngine:
         elif self.vectors is not None:
             try:
                 q_vec = embed_texts([clean_q], kind="query")[0]
-            except Exception:
+            except Exception as exc:
+                logger.warning("Param 2 embed_texts failed, falling back to BM25: %s", exc)
                 fallback_bm25_only = True
 
         if q_vec is None or self.vectors is None:

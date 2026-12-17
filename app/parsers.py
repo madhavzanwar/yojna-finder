@@ -10,8 +10,11 @@ import json
 import re
 from typing import Any
 
-_HTML_TAG_RE = re.compile(r"<[^>]+>")
+_SCRIPT_STYLE_RE = re.compile(r"<(script|style)\b[^>]*>.*?</\1>", re.IGNORECASE | re.DOTALL)
+_HTML_TAG_RE = re.compile(r"</?[a-zA-Z][^>]*>")
 _WHITESPACE_RE = re.compile(r"\s+")
+_MD_BOLD_RE = re.compile(r"\*\*(.+?)\*\*|__(.+?)__")
+_MD_PREFIX_RE = re.compile(r"(?:^|\s)[>#*-]{1,3}\s+")
 
 STATE_ALIASES: dict[str, str] = {
     "central": "Central",
@@ -45,12 +48,22 @@ STATE_ALIASES: dict[str, str] = {
 VALID_CATEGORIES = ("SC", "ST", "OBC", "General")
 
 
+def strip_markdown(text: str) -> str:
+    """Remove common markdown markers (**bold**, > quotes, list bullets) for clean display."""
+    if not text:
+        return ""
+    s = _MD_BOLD_RE.sub(lambda m: m.group(1) or m.group(2) or "", text)
+    s = _MD_PREFIX_RE.sub(" ", s)
+    return _WHITESPACE_RE.sub(" ", s).strip()
+
+
 def strip_html(text: str | None) -> str:
     """Remove HTML tags, unescape entities, and collapse whitespace."""
     if not text or text.strip().lower() in {"null", "none", "nan"}:
         return ""
     unescaped = html.unescape(text)
-    cleaned = _HTML_TAG_RE.sub(" ", unescaped)
+    no_scripts = _SCRIPT_STYLE_RE.sub(" ", unescaped)
+    cleaned = _HTML_TAG_RE.sub(" ", no_scripts)
     return _WHITESPACE_RE.sub(" ", cleaned).strip()
 
 
@@ -81,15 +94,15 @@ def parse_age_bounds(
     max_age: int | str = "unknown"
 
     def _to_int(val: Any) -> int | None:
-        if val is None:
+        if val is None or isinstance(val, bool):
             return None
         s = str(val).strip().lower()
-        if s in {"", "null", "none", "nan"}:
+        if s in {"", "null", "none", "nan", "inf", "-inf"}:
             return None
         try:
             n = int(float(s))
             return n if 0 <= n <= 120 else None
-        except ValueError:
+        except (ValueError, OverflowError):
             return None
 
     m_min = _to_int(raw_min)
@@ -131,11 +144,10 @@ def parse_gender(raw_gender: str | None, eligibility_text: str = "") -> str:
         return "female"
     if g in {"male", "men", "man", "boy", "boys"}:
         return "male"
+    t = eligibility_text.lower()
+    if re.search(r"\b(only\s+for\s+women|women\s+only|female\s+applicants?\s+only|widows?\s+only)\b", t):
+        return "female"
     if g in {"all", "both", "any"}:
-        # Double-check explicit female-only wording in eligibility_text
-        t = eligibility_text.lower()
-        if re.search(r"\b(only\s+for\s+women|women\s+only|female\s+applicants?\s+only|widows?\s+only)\b", t):
-            return "female"
         return "all"
     return "unknown"
 
@@ -153,7 +165,7 @@ def parse_category(raw_caste: str | None) -> list[str] | str:
         if isinstance(parsed, list):
             items = [str(x).strip() for x in parsed]
     except Exception:
-        items = [x.strip() for x in re.split(r"[,;/]", s) if x.strip()]
+        items = [x.strip(" []'\"") for x in re.split(r"[,;/]", s) if x.strip(" []'\"")]
 
     normed: list[str] = []
     for item in items:
@@ -175,14 +187,14 @@ def parse_category(raw_caste: str | None) -> list[str] | str:
 
 def parse_income_limit(raw_income: Any, eligibility_text: str = "") -> int | str:
     """Parse annual income limit in INR or return 'unknown'."""
-    if raw_income is not None:
+    if raw_income is not None and not isinstance(raw_income, bool):
         s = str(raw_income).strip().lower()
-        if s not in {"", "null", "none", "nan"}:
+        if s not in {"", "null", "none", "nan", "inf", "-inf"}:
             try:
                 val = int(float(s))
                 if 1000 <= val <= 100_000_000:
                     return val
-            except ValueError:
+            except (ValueError, OverflowError):
                 pass
 
     if eligibility_text:
@@ -206,7 +218,6 @@ def parse_income_limit(raw_income: Any, eligibility_text: str = "") -> int | str
 def parse_occupation(name: str, eligibility_text: str, beneficiary_type: str = "") -> str:
     """Conservatively detect a strict occupation restriction, else 'unknown'."""
     combined = f"{name} {beneficiary_type} {eligibility_text}".lower()
-    # Only tag when the scheme explicitly targets a single clear group
     rules = [
         ("farmer", r"\b(farmer|farmers|kisan|agriculturist|cultivator)s?\b"),
         ("fisher", r"\b(fisherman|fishermen|fisherfolk|fisherwomen)\b"),
@@ -221,11 +232,14 @@ def parse_occupation(name: str, eligibility_text: str, beneficiary_type: str = "
 
 
 def parse_documents(raw_docs: str | None) -> list[str]:
-    """Clean documents_required into a concise list of strings."""
-    cleaned = strip_html(raw_docs)
+    """Clean documents_required into a concise list of strings, preserving list boundaries."""
+    if not raw_docs or raw_docs.strip().lower() in {"null", "none", "nan"}:
+        return []
+    # Preserve list item boundaries before stripping HTML tags
+    with_seps = re.sub(r"(?:<br\s*/?>|</li>|</p>|\n)", " | ", raw_docs, flags=re.IGNORECASE)
+    cleaned = strip_markdown(strip_html(with_seps))
     if not cleaned:
         return []
-    # Split on numbered items, bullets, or newlines/semicolons
     parts = re.split(r"(?:\s*\|\s*|\s*;\s*|\s+(?=\d+\.\s))", cleaned)
     docs: list[str] = []
     for p in parts:
