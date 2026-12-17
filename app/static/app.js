@@ -189,6 +189,47 @@
     sel.value = prev;
   }
 
+  function formatSchemeSummary(item, safeUrl) {
+    const lines = [
+      cleanDisplay(item.name),
+      `State: ${item.state || "Central"}` + (item.ministry && item.ministry !== "unknown" ? ` | Ministry: ${item.ministry}` : ""),
+      `Benefit: ${cleanDisplay(item.benefit_one_liner)}`,
+    ];
+    if (item.eligibility_text) {
+      lines.push(`Eligibility: ${cleanDisplay(item.eligibility_text)}`);
+    }
+    if (item.documents && item.documents.length > 0) {
+      lines.push(`Documents: ${item.documents.map(cleanDisplay).join(", ")}`);
+    }
+    if (safeUrl) {
+      lines.push(`Official link: ${safeUrl}`);
+    }
+    lines.push(t("outdatedNote"));
+    return lines.join("\n");
+  }
+
+  async function copyTextSafe(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {
+        // Fallback below
+      }
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      return document.execCommand("copy");
+    } finally {
+      document.body.removeChild(ta);
+    }
+  }
+
   function createSchemeCard(item, isBm25 = false) {
     const card = document.createElement("article");
     card.className = "card scheme-card";
@@ -298,6 +339,10 @@
     const actions = document.createElement("div");
     actions.className = "card-actions";
     const safeUrl = safeHttpUrl(item.apply_url) || safeHttpUrl(item.official_url);
+
+    const btnGroup = document.createElement("div");
+    btnGroup.className = "action-btns-group";
+
     if (safeUrl) {
       const link = document.createElement("a");
       link.className = "apply-link";
@@ -305,8 +350,32 @@
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       link.textContent = t("applyBtn");
-      actions.appendChild(link);
+      btnGroup.appendChild(link);
     }
+
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "secondary-action-btn copy-btn";
+    copyBtn.textContent = t("copyBtn");
+    copyBtn.addEventListener("click", async () => {
+      const ok = await copyTextSafe(formatSchemeSummary(item, safeUrl));
+      if (ok) {
+        copyBtn.textContent = t("copiedBtn");
+        setTimeout(() => {
+          copyBtn.textContent = t("copyBtn");
+        }, 2000);
+      }
+    });
+    btnGroup.appendChild(copyBtn);
+
+    const printBtn = document.createElement("button");
+    printBtn.type = "button";
+    printBtn.className = "secondary-action-btn print-btn";
+    printBtn.textContent = t("printBtn");
+    printBtn.addEventListener("click", () => window.print());
+    btnGroup.appendChild(printBtn);
+
+    actions.appendChild(btnGroup);
 
     const note = document.createElement("p");
     note.className = "outdated-note";

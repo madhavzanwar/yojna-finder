@@ -55,6 +55,9 @@ def main() -> int:
             page.click("#active-filters .clear-filters-btn")
             page.wait_for_function("document.getElementById('active-filters').classList.contains('hidden')", timeout=10000)
             assert page.locator("#active-filters").is_hidden(), "Expected active-filters bar to hide after Clear all"
+            assert page.locator("#panel-meaning .print-btn").first.is_visible(), "Expected Print button to be visible"
+            page.locator("#panel-meaning .copy-btn").first.click()
+            page.wait_for_function("document.querySelector('#panel-meaning .copy-btn')?.textContent?.includes('Copied')", timeout=5000)
             page.screenshot(path=str(SCREENS / "results_en.png"))
 
             # 2. Hindi search
