@@ -33,7 +33,13 @@ def main() -> int:
 
             page.goto("http://127.0.0.1:8765/", wait_until="networkidle")
             assert page.locator("#standin-banner").is_hidden(), "Stand-in banner should be hidden in submission mode!"
+            assert page.locator("#browse-grid .category-card").count() == 6, "Expected 6 browse category cards"
             page.screenshot(path=str(SCREENS / "home_desktop.png"))
+
+            # 0. Click-to-search on Browse by Life Situation card
+            page.locator("#browse-grid .category-card").first.click()
+            page.wait_for_selector("#panel-meaning .scheme-card", timeout=15000)
+            assert page.locator("#panel-meaning .scheme-card").count() >= 1
 
             # 1. English search
             page.fill("#query-input", "widow, 2 children, small farm in Bihar")

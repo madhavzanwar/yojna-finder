@@ -78,6 +78,16 @@ window.YOJANA_I18N = {
     networkError: "Network error — please check your connection and try again.",
     resultsAnnounce: "Showing {n} matching schemes.",
     notSureAnnounce: "No confident match found. Showing CSC and Gram Panchayat guidance.",
+    browseHeading: "Browse by life situation",
+    browseSub: "Pick a situation below to run an instant Param 2 meaning search.",
+    browseCards: [
+      { icon: "farmer", title: "Farmers & Crops", desc: "Income support, crop insurance, irrigation", query: "small farmer needing yearly income support and crop insurance" },
+      { icon: "women", title: "Women & Widows", desc: "Widow pension, maternity aid, gas connection", query: "widow woman needing monthly pension and financial support" },
+      { icon: "student", title: "Students & Scholarships", desc: "School & college scholarships, skill training", query: "student needing scholarship for school or college education" },
+      { icon: "health", title: "Health & Insurance", desc: "Free hospital treatment, life & accident cover", query: "poor family needing 5 lakh free hospital treatment" },
+      { icon: "vendor", title: "Vendors & Artisans", desc: "Collateral-free loans, toolkits, Mudra support", query: "street vendor or artisan needing small business loan" },
+      { icon: "housing", title: "Housing & Senior Pension", desc: "Pucca house grant, old-age & disability pension", query: "senior citizen needing monthly old age pension" }
+    ],
     footerModel: "Powered solely by BharatGen Param 2 Embedding (no LLM, no hallucination)."
   },
   hi: {
@@ -158,6 +168,16 @@ window.YOJANA_I18N = {
     networkError: "नेटवर्क त्रुटि — कृपया अपना इंटरनेट कनेक्शन जाँचें।",
     resultsAnnounce: "{n} मिलती-जुलती योजनाएँ दिखाई जा रही हैं।",
     notSureAnnounce: "कोई सटीक योजना नहीं मिली। CSC और ग्राम पंचायत मार्गदर्शन दिखाया जा रहा है।",
+    browseHeading: "अपनी स्थिति के अनुसार खोजें",
+    browseSub: "तुरंत Param 2 अर्थ-आधारित खोज चलाने के लिए नीचे किसी भी श्रेणी पर क्लिक करें।",
+    browseCards: [
+      { icon: "farmer", title: "किसान और फसल", desc: "वार्षिक सहायता, फसल बीमा, सिंचाई", query: "मैं छोटा किसान हूँ, खेती के लिए सालाना पैसे की मदद चाहिए" },
+      { icon: "women", title: "महिला और विधवा सहायता", desc: "विधवा पेंशन, मातृत्व लाभ, गैस कनेक्शन", query: "मैं विधवा महिला हूँ, मासिक पेंशन और आर्थिक सहायता चाहिए" },
+      { icon: "student", title: "छात्र और छात्रवृत्ति", desc: "स्कूल व कॉलेज स्कॉलरशिप, कौशल प्रशिक्षण", query: "कॉलेज छात्र हूँ, पढ़ाई के लिए छात्रवृत्ति चाहिए" },
+      { icon: "health", title: "स्वास्थ्य और बीमा", desc: "मुफ्त अस्पताल इलाज, जीवन और दुर्घटना बीमा", query: "गरीब परिवार हूँ, अस्पताल में 5 लाख तक मुफ्त इलाज चाहिए" },
+      { icon: "vendor", title: "ठेला विक्रेता और कारीगर", desc: "बिना गारंटी लोन, औजार, मुद्रा योजना", query: "सड़क किनारे ठेला लगाता हूँ, व्यापार के लिए 10 हजार का लोन चाहिए" },
+      { icon: "housing", title: "आवास और वृद्धावस्था पेंशन", desc: "पक्का घर अनुदान, बुजुर्ग व दिव्यांग पेंशन", query: "60 साल से अधिक उम्र का बुजुर्ग हूँ, मासिक पेंशन चाहिए" }
+    ],
     footerModel: "केवल BharatGen Param 2 Embedding द्वारा संचालित (कोई LLM नहीं)।"
   },
   mr: {
@@ -238,6 +258,16 @@ window.YOJANA_I18N = {
     networkError: "नेटवर्क त्रुटी — कृपया तुमचे इंटरनेट तपासा आणि पुन्हा प्रयत्न करा.",
     resultsAnnounce: "{n} जुळणाऱ्या योजना दाखवल्या आहेत.",
     notSureAnnounce: "खात्रीशीर योजना सापडली नाही. CSC आणि ग्रामपंचायत मार्गदर्शन दाखवले आहे.",
+    browseHeading: "तुमच्या परिस्थितीनुसार शोधा",
+    browseSub: "त्वरित Param 2 अर्थ-शोध सुरू करण्यासाठी खालीलपैकी एका पर्यायावर क्लिक करा.",
+    browseCards: [
+      { icon: "farmer", title: "शेतकरी आणि पिके", desc: "वार्षिक मदत, पीक विमा, सिंचन अनुदान", query: "मी अल्पभूधारक शेतकरी आहे, शेतीसाठी वार्षिक आर्थिक मदत हवी आहे" },
+      { icon: "women", title: "महिला आणि विधवा मदत", desc: "विधवा पेन्शन, प्रसूती मदत, गॅस कनेक्शन", query: "विधवा महिला आहे, दरमहा पेन्शन योजना हवी आहे" },
+      { icon: "student", title: "विद्यार्थी आणि शिष्यवृत्ती", desc: "शाळा व कॉलेज शिष्यवृत्ती, कौशल्य प्रशिक्षण", query: "महाविद्यालयीन विद्यार्थी आहे, शिक्षणासाठी शिष्यवृत्ती हवी आहे" },
+      { icon: "health", title: "आरोग्य आणि विमा", desc: "मोफत रुग्णालय उपचार, जीवन व अपघात विमा", query: "गरीब कुटुंबासाठी रुग्णालयात ५ लाखांपर्यंत मोफत उपचार योजना" },
+      { icon: "vendor", title: "विक्रेते आणि कारागीर", desc: "तारणाशिवाय कर्ज, अवजारे, मुद्रा कर्ज", query: "रस्त्यावर भाजी विक्रेता आहे, व्यवसायासाठी १० हजार कर्ज हवे" },
+      { icon: "housing", title: "घरकुल आणि ज्येष्ठ पेन्शन", desc: "पक्के घर अनुदान, वृद्धापकाळ व दिव्यांग पेन्शन", query: "असंघटित कामगार आहे, वयाच्या ६० नंतर दरमहा पेन्शन हवी आहे" }
+    ],
     footerModel: "फक्त BharatGen Param 2 Embedding वर आधारित (कोणताही LLM नाही)."
   }
 };

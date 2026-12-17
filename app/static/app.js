@@ -43,6 +43,47 @@
     el("footer-stats").textContent = `${countStr} ${t("schemesWord")} · ${lastStatus.model} (${lastStatus.vector_backend})`;
   }
 
+  const CATEGORY_SVGS = {
+    farmer: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22V12M12 12C12 7 7 4 3 4c0 4 3 8 9 8zm0 0c0-5 5-8 9-8 0 4-3 8-9 8z"/></svg>',
+    women: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 5.65-7 10-7 10z"/></svg>',
+    student: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 10l-10-5-10 5 10 5 10-5z"/><path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"/></svg>',
+    health: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg>',
+    vendor: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l2-4h14l2 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9z"/><path d="M5 13v7h14v-7"/></svg>',
+    housing: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V21H3V10.5z"/><path d="M9 21v-6h6v6"/></svg>',
+  };
+
+  function renderBrowseCards() {
+    el("browse-heading").textContent = t("browseHeading");
+    el("browse-sub").textContent = t("browseSub");
+    const grid = el("browse-grid");
+    grid.innerHTML = "";
+    (t("browseCards") || []).forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "category-card";
+
+      const iconWrap = document.createElement("span");
+      iconWrap.className = "cat-icon-wrap";
+      iconWrap.innerHTML = CATEGORY_SVGS[item.icon] || "";
+
+      const textWrap = document.createElement("span");
+      const title = document.createElement("span");
+      title.className = "cat-title";
+      title.textContent = item.title;
+      const desc = document.createElement("span");
+      desc.className = "cat-desc";
+      desc.textContent = item.desc;
+      textWrap.append(title, desc);
+
+      btn.append(iconWrap, textWrap);
+      btn.addEventListener("click", () => {
+        el("query-input").value = item.query;
+        el("search-form").requestSubmit();
+      });
+      grid.appendChild(btn);
+    });
+  }
+
   function applyTranslations() {
     document.documentElement.lang = currentLang;
     document.title = t("pageTitle");
@@ -81,6 +122,7 @@
     el("footer-model").textContent = t("footerModel");
 
     updateStatusLabels();
+    renderBrowseCards();
 
     const exList = el("examples-list");
     exList.innerHTML = "";
@@ -376,6 +418,7 @@
         lastStatus = await stRes.json();
         el("standin-banner").classList.toggle("hidden", !lastStatus.standin_active);
         updateStatusLabels();
+    renderBrowseCards();
       }
       if (statesRes.ok) {
         const sd = await statesRes.json();
