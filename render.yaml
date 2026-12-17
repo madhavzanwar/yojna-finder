@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: yojana-finder
+    runtime: docker
+    plan: free
+    autoDeploy: true
+    envVars:
+      - key: BHARATGEN_API_KEY
+        sync: false
+      - key: BHARATGEN_API_URL
+        value: https://api-3cf4b59f.bharatgen.com/v1/embeddings
+      - key: SUBMISSION_MODE
+        value: "1"
